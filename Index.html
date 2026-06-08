@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Timing & Schedule Planner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.4);
+    }
+    
+    /* Print View toggles for normal rendering inside the sandboxed iframe */
+    .print-mode-active .no-print {
+      display: none !important;
+    }
+    .print-mode-active .print-full-width {
+      width: 100% !important;
+      max-width: 100% !important;
+      grid-column: span 3 / span 3 !important;
+    }
+    .print-mode-active .print-shadow-none {
+      box-shadow: none !important;
+      border: none !important;
+    }
+
+    /* Advanced Printing optimizations */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-full-width {
+        width: 100% !important;
+        max-width: 100% !important;
+        grid-column: span 3 / span 3 !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid !important;
+      }
+      /* Ensure colors remain vibrant when printing/saving to PDF */
+      .bg-slate-100 { background-color: #f1f5f9 !important; }
+      .bg-slate-200\/60 { background-color: #e2e8f0b3 !important; }
+      .bg-amber-50 { background-color: #fffbeb !important; }
+      .bg-amber-100 { background-color: #fef3c7 !important; }
+      .bg-emerald-500 { background-color: #10b981 !important; }
+      .bg-blue-600 { background-color: #2563eb !important; }
+      .bg-teal-600 { background-color: #0d9488 !important; }
+      .bg-pink-600 { background-color: #db2777 !important; }
+      .bg-indigo-50 { background-color: #e0e7ff !important; }
+      .text-amber-800 { color: #92400e !important; }
+      .text-amber-700 { color: #b45309 !important; }
+      .text-slate-600 { color: #475569 !important; }
+    }
+  </style>
+</head>
+<body id="mainBody" class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+
+  <!-- Sandboxed Google Sites Help Banner (Only shown when print mode is active) -->
+  <div id="printInstructions" class="hidden bg-indigo-900 text-white p-4 sticky top-0 z-50 shadow-lg no-print">
+    <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-indigo-800 rounded-lg">
+          <i data-lucide="help-circle" class="w-5 h-5 text-indigo-200"></i>
+        </div>
+        <div>
+          <p class="font-bold text-sm">Google Sites Sandbox Mode Activated</p>
+          <p class="text-xs text-indigo-200">The page has been formatted for printing. Press <kbd class="px-1.5 py-0.5 bg-indigo-950 text-white rounded font-mono font-bold">Ctrl + P</kbd> (or <kbd class="px-1.5 py-0.5 bg-indigo-950 text-white rounded font-mono font-bold">Cmd + P</kbd> on Mac) to print/save as PDF.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="window.print()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition">
+          Retry Browser Print
+        </button>
+        <button onclick="togglePrintMode(false)" class="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg transition">
+          Exit Print Mode
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    
+    <!-- Header -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-8 print-shadow-none print:p-0 print:mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl no-print">
+            <i data-lucide="calendar-clock" class="w-8 h-8"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900 print:text-3xl">Exam Timing & Timeline Planner</h1>
+            <p class="text-slate-500 text-sm no-print">Design custom schedules for Exam Day 1 and Day 2. Adjust buffers by dragging either side of the blocks or updating values below.</p>
+            <p class="text-slate-500 text-sm hidden print:block">Generated recommended schedules and transition milestones for upcoming midterm/term exams.</p>
+          </div>
+        </div>
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-3 shrink-0 no-print">
+          <button onclick="handlePrintAction()" class="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold rounded-xl text-sm transition shadow-md shadow-indigo-600/10 hover:shadow-indigo-600/20">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Save / Print PDF</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Printable Official Header Form (Only visible on Printed Page / PDF / Active Print Mode) -->
+    <div id="printableFormHeader" class="hidden print:grid grid-cols-3 gap-4 border-b-2 border-slate-200 pb-6 mb-6 text-sm">
+      <div class="border-r border-slate-200 pr-4">
+        <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Class / Subject</span>
+        <div class="h-6 border-b border-dashed border-slate-300"></div>
+      </div>
+      <div class="border-r border-slate-200 px-4">
+        <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Teacher Name</span>
+        <div class="h-6 border-b border-dashed border-slate-300"></div>
+      </div>
+      <div class="pl-4">
+        <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Exam Date</span>
+        <div class="h-6 border-b border-dashed border-slate-300"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Left Column: Input Settings Panel -->
+      <div class="lg:col-span-1 space-y-6 no-print">
+        
+        <!-- Class Timing -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2 pb-2 border-b border-slate-100">
+            <i data-lucide="clock" class="w-5 h-5 text-indigo-500"></i>
+            Class Schedule
+          </h2>
+          
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Class Start Time</label>
+            <div class="relative">
+              <input type="time" id="classStart" value="09:00" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Class End Time</label>
+            <input type="time" id="classEnd" value="11:30" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium">
+          </div>
+
+          <div class="pt-2 bg-indigo-50/50 rounded-xl p-3 border border-indigo-100/50 flex justify-between items-center">
+            <span class="text-xs font-medium text-indigo-700">Total Duration:</span>
+            <span id="totalClassDuration" class="text-sm font-bold text-indigo-900">150 mins</span>
+          </div>
+        </div>
+
+        <!-- Exam Durations -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2 pb-2 border-b border-slate-100">
+            <i data-lucide="book-open" class="w-5 h-5 text-emerald-500"></i>
+            Exam Test Durations
+          </h2>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="col-span-2">
+              <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Day 1 Modules</h3>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Writing (Mins)</label>
+              <input type="number" id="durWriting" value="50" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Grammar (Mins)</label>
+              <input type="number" id="durGrammar" value="45" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-semibold">
+            </div>
+          </div>
+
+          <hr class="border-slate-100 my-2">
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="col-span-2">
+              <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Day 2 Modules</h3>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Reading (Mins)</label>
+              <input type="number" id="durReading" value="50" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Listening (Mins)</label>
+              <input type="number" id="durListening" value="35" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-semibold">
+            </div>
+          </div>
+        </div>
+
+        <!-- Buffer Adjustments -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+          <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+            <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-5 h-5 text-amber-500"></i>
+              Buffer Times
+            </h2>
+            <button id="resetBuffers" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium transition flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Defaults (5m)
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                <span>1. Setup (Rules/Papers)</span>
+                <span id="valSetup" class="font-bold text-indigo-600">5 min</span>
+              </div>
+              <input type="range" id="bufSetup" min="0" max="30" value="5" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                <span>2. Switch-over Between Exams</span>
+                <span id="valSwitch" class="font-bold text-indigo-600">5 min</span>
+              </div>
+              <input type="range" id="bufSwitch" min="0" max="30" value="5" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                <span>3. Collection / Exit Buffer</span>
+                <span id="valCollect" class="font-bold text-indigo-600">5 min</span>
+              </div>
+              <input type="range" id="bufCollect" min="0" max="30" value="5" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Results & Interactive Timeline Visualization -->
+      <div class="lg:col-span-2 space-y-6 print-full-width">
+
+        <!-- Error/Warning Banner -->
+        <div id="timeWarning" class="hidden bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl flex items-start gap-3 no-print">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5"></i>
+          <div>
+            <h4 class="font-bold">Schedule Overlap Alert!</h4>
+            <p class="text-sm text-rose-600" id="warningMessage">The combined test times and buffers exceed the total class time. Please increase the class window or reduce test/buffer durations.</p>
+          </div>
+        </div>
+
+        <!-- Success/Information Banner -->
+        <div id="preTimeInfo" class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-start gap-3 no-print">
+          <i data-lucide="info" class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5"></i>
+          <div>
+            <h4 class="font-bold text-indigo-900">Pre-Exam Timing Flow</h4>
+            <p class="text-sm text-indigo-700">Any extra time leftover in the class is pushed to the start of the class. This ensures all tests finish exactly when the class does!</p>
+          </div>
+        </div>
+
+        <!-- DAY 1 TIMELINE -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-6 print-shadow-none print-break-avoid print:p-0 print:mb-8">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <span class="inline-block px-2.5 py-1 bg-violet-100 text-violet-700 text-xs font-bold rounded-full mb-1">EXAM DAY 1</span>
+              <h3 class="text-xl font-bold text-slate-900">Writing & Grammar Schedule</h3>
+            </div>
+            
+            <!-- Day 1 Dropdown Selector -->
+            <div class="flex items-center gap-2">
+              <label for="day1Order" class="text-xs font-semibold text-slate-500 uppercase tracking-wider shrink-0 no-print">First Test:</label>
+              <select id="day1Order" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer no-print">
+                <option value="writing-first" selected>Writing first</option>
+                <option value="grammar-first">Grammar first</option>
+              </select>
+              <span id="printDay1OrderLabel" class="hidden print:inline-block text-sm font-semibold text-slate-600"></span>
+            </div>
+          </div>
+
+          <!-- Interactive Track for Day 1 -->
+          <div>
+            <div class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2 no-print">Interactive Track (Drag any light-amber handles to adjust)</div>
+            
+            <div class="relative w-full h-16 bg-slate-100 rounded-xl overflow-hidden flex select-none" id="timelineTrackDay1">
+              <!-- Buffer Prep (Leftover) -->
+              <div id="t1-p-prep" class="h-full bg-slate-200/60 border-r border-dashed border-slate-300 flex flex-col justify-center items-center text-center px-1 min-w-[20px] relative transition-all" title="Pre-Exam Remaining Time">
+                <span class="text-[10px] font-bold text-slate-600">Leftover</span>
+                <span id="t1-v-prep" class="text-[10px] font-medium text-slate-500">0m</span>
+              </div>
+
+              <!-- Setup Buffer -->
+              <div id="t1-p-setup" class="h-full bg-amber-50 border-r border-amber-200 flex flex-col justify-center items-center text-center px-3 min-w-[30px] relative transition-all group" title="Drag either side of this block to resize setup time">
+                <!-- Left Handle -->
+                <div class="timeline-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSetup" data-dir="left">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+                
+                <span class="text-[10px] font-bold text-amber-800">Setup</span>
+                <span id="t1-v-setup" class="text-[10px] font-medium text-amber-700">5m</span>
+                
+                <!-- Right Handle -->
+                <div class="timeline-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSetup" data-dir="right">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- Test 1 (Dynamic) -->
+              <div id="t1-p-test1" class="h-full text-white flex flex-col justify-center items-center text-center px-2 min-w-[60px] relative transition-all">
+                <span class="text-[11px] font-bold truncate w-full test-label">Writing</span>
+                <span id="t1-v-test1" class="text-[10px] font-medium opacity-90">50m</span>
+              </div>
+
+              <!-- Switch Buffer -->
+              <div id="t1-p-switch" class="h-full bg-amber-50 border-x border-amber-200 flex flex-col justify-center items-center text-center px-3 min-w-[30px] relative transition-all group" title="Drag either side of this block to resize transition time">
+                <!-- Left Handle -->
+                <div class="timeline-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSwitch" data-dir="left">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+                
+                <span class="text-[10px] font-bold text-amber-800">Switch</span>
+                <span id="t1-v-switch" class="text-[10px] font-medium text-amber-700">5m</span>
+                
+                <!-- Right Handle -->
+                <div class="timeline-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSwitch" data-dir="right">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- Test 2 (Dynamic) -->
+              <div id="t1-p-test2" class="h-full text-white flex flex-col justify-center items-center text-center px-2 min-w-[60px] relative transition-all">
+                <span class="text-[11px] font-bold truncate w-full test-label">Grammar</span>
+                <span id="t1-v-test2" class="text-[10px] font-medium opacity-90">45m</span>
+              </div>
+
+              <!-- Collect Buffer -->
+              <div id="t1-p-collect" class="h-full bg-amber-50 border-l border-amber-200 flex flex-col justify-center items-center text-center px-3 min-w-[30px] relative transition-all group" title="Drag either side of this block to resize collection time">
+                <!-- Left Handle -->
+                <div class="timeline-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufCollect" data-dir="left">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+                
+                <span class="text-[10px] font-bold text-amber-800">Collect</span>
+                <span id="t1-v-collect" class="text-[10px] font-medium text-amber-700">5m</span>
+                
+                <!-- Right Handle -->
+                <div class="timeline-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufCollect" data-dir="right">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-400 font-semibold mt-1 px-1">
+              <span id="lblClassStart1">09:00 AM</span>
+              <span id="lblClassEnd1">11:30 AM</span>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Milestones list for Day 1 -->
+          <div>
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Milestone Timing Breakdown</h4>
+            <div id="milestonesDay1" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- DAY 2 TIMELINE -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-6 print-shadow-none print-break-avoid print:p-0">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <span class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-1">EXAM DAY 2</span>
+              <h3 class="text-xl font-bold text-slate-900">Reading & Listening Schedule</h3>
+            </div>
+            
+            <!-- Day 2 Dropdown Selector -->
+            <div class="flex items-center gap-2">
+              <label for="day2Order" class="text-xs font-semibold text-slate-500 uppercase tracking-wider shrink-0 no-print">First Test:</label>
+              <select id="day2Order" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer no-print">
+                <option value="reading-first" selected>Reading first</option>
+                <option value="listening-first">Listening first</option>
+              </select>
+              <span id="printDay2OrderLabel" class="hidden print:inline-block text-sm font-semibold text-slate-600"></span>
+            </div>
+          </div>
+
+          <!-- Interactive Track for Day 2 -->
+          <div>
+            <div class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2 no-print">Interactive Track (Drag any light-amber handles to adjust)</div>
+            
+            <div class="relative w-full h-16 bg-slate-100 rounded-xl overflow-hidden flex select-none" id="timelineTrackDay2">
+              <!-- Buffer Prep (Leftover) -->
+              <div id="t2-p-prep" class="h-full bg-slate-200/60 border-r border-dashed border-slate-300 flex flex-col justify-center items-center text-center px-1 min-w-[20px] relative transition-all" title="Pre-Exam Remaining Time">
+                <span class="text-[10px] font-bold text-slate-600">Leftover</span>
+                <span id="t2-v-prep" class="text-[10px] font-medium text-slate-500">0m</span>
+              </div>
+
+              <!-- Setup Buffer -->
+              <div id="t2-p-setup" class="h-full bg-amber-50 border-r border-amber-200 flex flex-col justify-center items-center text-center px-3 min-w-[30px] relative transition-all group" title="Drag either side of this block to resize setup time">
+                <!-- Left Handle -->
+                <div class="timeline-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSetup" data-dir="left">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+                
+                <span class="text-[10px] font-bold text-amber-800">Setup</span>
+                <span id="t2-v-setup" class="text-[10px] font-medium text-amber-700">5m</span>
+                
+                <!-- Right Handle -->
+                <div class="timeline-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSetup" data-dir="right">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- Test 1 (Dynamic) -->
+              <div id="t2-p-test1" class="h-full text-white flex flex-col justify-center items-center text-center px-2 min-w-[60px] relative transition-all">
+                <span class="text-[11px] font-bold truncate w-full test-label">Reading</span>
+                <span id="t2-v-test1" class="text-[10px] font-medium opacity-90">50m</span>
+              </div>
+
+              <!-- Switch Buffer -->
+              <div id="t2-p-switch" class="h-full bg-amber-50 border-x border-amber-200 flex flex-col justify-center items-center text-center px-3 min-w-[30px] relative transition-all group" title="Drag either side of this block to resize transition time">
+                <!-- Left Handle -->
+                <div class="timeline-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSwitch" data-dir="left">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+                
+                <span class="text-[10px] font-bold text-amber-800">Switch</span>
+                <span id="t2-v-switch" class="text-[10px] font-medium text-amber-700">5m</span>
+                
+                <!-- Right Handle -->
+                <div class="timeline-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufSwitch" data-dir="right">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- Test 2 (Dynamic) -->
+              <div id="t2-p-test2" class="h-full text-white flex flex-col justify-center items-center text-center px-2 min-w-[60px] relative transition-all">
+                <span class="text-[11px] font-bold truncate w-full test-label">Listening</span>
+                <span id="t2-v-test2" class="text-[10px] font-medium opacity-90">35m</span>
+              </div>
+
+              <!-- Collect Buffer -->
+              <div id="t2-p-collect" class="h-full bg-amber-50 border-l border-amber-200 flex flex-col justify-center items-center text-center px-3 min-w-[30px] relative transition-all group" title="Drag either side of this block to resize collection time">
+                <!-- Left Handle -->
+                <div class="timeline-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufCollect" data-dir="left">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+                
+                <span class="text-[10px] font-bold text-amber-800">Collect</span>
+                <span id="t2-v-collect" class="text-[10px] font-medium text-amber-700">5m</span>
+                
+                <!-- Right Handle -->
+                <div class="timeline-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-amber-400/15 hover:bg-amber-400/50 transition-colors flex items-center justify-center no-print" data-buffer="bufCollect" data-dir="right">
+                  <div class="w-0.5 h-6 bg-amber-500/80 rounded-full"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-400 font-semibold mt-1 px-1">
+              <span id="lblClassStart2">09:00 AM</span>
+              <span id="lblClassEnd2">11:30 AM</span>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Milestones list for Day 2 -->
+          <div>
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Milestone Timing Breakdown</h4>
+            <div id="milestonesDay2" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    // Elements Selection
+    const classStartInput = document.getElementById('classStart');
+    const classEndInput = document.getElementById('classEnd');
+    const totalClassDurationEl = document.getElementById('totalClassDuration');
+
+    const durWritingInput = document.getElementById('durWriting');
+    const durGrammarInput = document.getElementById('durGrammar');
+    const durReadingInput = document.getElementById('durReading');
+    const durListeningInput = document.getElementById('durListening');
+
+    const bufSetupInput = document.getElementById('bufSetup');
+    const bufSwitchInput = document.getElementById('bufSwitch');
+    const bufCollectInput = document.getElementById('bufCollect');
+
+    const valSetupLabel = document.getElementById('valSetup');
+    const valSwitchLabel = document.getElementById('valSwitch');
+    const valCollectLabel = document.getElementById('valCollect');
+
+    const timeWarning = document.getElementById('timeWarning');
+    const warningMessage = document.getElementById('warningMessage');
+    const resetBuffersBtn = document.getElementById('resetBuffers');
+
+    // Dropdown Selectors
+    const day1OrderSelect = document.getElementById('day1Order');
+    const day2OrderSelect = document.getElementById('day2Order');
+
+    // Drag-to-resize helper states
+    let activeDragBuffer = null;
+    let activeDragDir = "right"; // "left" or "right" dragging direction
+    let startX = 0;
+    let startVal = 0;
+
+    // Helper: Convert time string "HH:MM" to minutes from midnight
+    function timeToMinutes(timeStr) {
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      return hours * 60 + minutes;
+    }
+
+    // Helper: Convert minutes to 12-hour AM/PM format
+    function formatMinutesToTime(totalMins) {
+      const hours24 = Math.floor(totalMins / 60) % 24;
+      const mins = totalMins % 60;
+      const period = hours24 >= 12 ? 'PM' : 'AM';
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      return `${hours12.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')} ${period}`;
+    }
+
+    // Main Update Function
+    function updateSchedule() {
+      // 1. Fetch values
+      const classStartMin = timeToMinutes(classStartInput.value);
+      let classEndMin = timeToMinutes(classEndInput.value);
+
+      // Handle next day wraps gracefully
+      if (classEndMin <= classStartMin) {
+        classEndMin += 24 * 60; 
+      }
+
+      const totalClassDuration = classEndMin - classStartMin;
+      totalClassDurationEl.textContent = `${totalClassDuration} mins`;
+
+      // Exam Durations
+      const writing = parseInt(durWritingInput.value) || 0;
+      const grammar = parseInt(durGrammarInput.value) || 0;
+      const reading = parseInt(durReadingInput.value) || 0;
+      const listening = parseInt(durListeningInput.value) || 0;
+
+      // Buffers
+      const setup = parseInt(bufSetupInput.value) || 0;
+      const switchOver = parseInt(bufSwitchInput.value) || 0;
+      const collect = parseInt(bufCollectInput.value) || 0;
+
+      // Update Slider Labels
+      valSetupLabel.textContent = `${setup} min`;
+      valSwitchLabel.textContent = `${switchOver} min`;
+      valCollectLabel.textContent = `${collect} min`;
+
+      // Update Header Labels on Timelines
+      const formattedStart = formatMinutesToTime(classStartMin);
+      const formattedEnd = formatMinutesToTime(classEndMin);
+      document.getElementById('lblClassStart1').textContent = formattedStart;
+      document.getElementById('lblClassEnd1').textContent = formattedEnd;
+      document.getElementById('lblClassStart2').textContent = formattedStart;
+      document.getElementById('lblClassEnd2').textContent = formattedEnd;
+
+      // Determine ordering parameters for Day 1
+      let day1Test1Name = "Writing";
+      let day1Test1Dur = writing;
+      let day1Test2Name = "Grammar";
+      let day1Test2Dur = grammar;
+      let day1Test1Color = "bg-emerald-500";
+      let day1Test2Color = "bg-blue-600";
+      let day1Test1Icon = "pen-tool";
+      let day1Test2Icon = "file-text";
+
+      if (day1OrderSelect.value === "grammar-first") {
+        day1Test1Name = "Grammar";
+        day1Test1Dur = grammar;
+        day1Test2Name = "Writing";
+        day1Test2Dur = writing;
+        day1Test1Color = "bg-blue-600";
+        day1Test2Color = "bg-emerald-500";
+        day1Test1Icon = "file-text";
+        day1Test2Icon = "pen-tool";
+      }
+      
+      // Update print-only indicator text
+      document.getElementById('printDay1OrderLabel').textContent = `(Order: ${day1Test1Name} ➔ ${day1Test2Name})`;
+
+      // Determine ordering parameters for Day 2
+      let day2Test1Name = "Reading";
+      let day2Test1Dur = reading;
+      let day2Test2Name = "Listening";
+      let day2Test2Dur = listening;
+      let day2Test1Color = "bg-teal-600";
+      let day2Test2Color = "bg-pink-600";
+      let day2Test1Icon = "book-open";
+      let day2Test2Icon = "headphones";
+
+      if (day2OrderSelect.value === "listening-first") {
+        day2Test1Name = "Listening";
+        day2Test1Dur = listening;
+        day2Test2Name = "Reading";
+        day2Test2Dur = reading;
+        day2Test1Color = "bg-pink-600";
+        day2Test2Color = "bg-teal-600";
+        day2Test1Icon = "headphones";
+        day2Test2Icon = "book-open";
+      }
+      
+      // Update print-only indicator text
+      document.getElementById('printDay2OrderLabel').textContent = `(Order: ${day2Test1Name} ➔ ${day2Test2Name})`;
+
+      // Totals validation & error state
+      const totalDay1Necessary = day1Test1Dur + day1Test2Dur + setup + switchOver + collect;
+      const totalDay2Necessary = day2Test1Dur + day2Test2Dur + setup + switchOver + collect;
+
+      const isDay1Over = totalDay1Necessary > totalClassDuration;
+      const isDay2Over = totalDay2Necessary > totalClassDuration;
+
+      if (isDay1Over || isDay2Over) {
+        timeWarning.classList.remove('hidden');
+        let errMsg = '';
+        if (isDay1Over && isDay2Over) {
+          errMsg = `Both Day 1 (needs ${totalDay1Necessary} mins) and Day 2 (needs ${totalDay2Necessary} mins) schedules exceed the class time of ${totalClassDuration} mins. Please shorten buffers, tests, or increase the class duration.`;
+        } else if (isDay1Over) {
+          errMsg = `Day 1 schedule (needs ${totalDay1Necessary} mins) exceeds your class time of ${totalClassDuration} mins by ${totalDay1Necessary - totalClassDuration} minutes.`;
+        } else {
+          errMsg = `Day 2 schedule (needs ${totalDay2Necessary} mins) exceeds your class time of ${totalClassDuration} mins by ${totalDay2Necessary - totalClassDuration} minutes.`;
+        }
+        warningMessage.textContent = errMsg;
+      } else {
+        timeWarning.classList.add('hidden');
+      }
+
+      // --- CALCULATE DAY 1 SCHEDULE ---
+      const leftoverDay1 = Math.max(0, totalClassDuration - totalDay1Necessary);
+      
+      const day1SetupStart = classStartMin + leftoverDay1;
+      const day1Test1Start = day1SetupStart + setup;
+      const day1SwitchStart = day1Test1Start + day1Test1Dur;
+      const day1Test2Start = day1SwitchStart + switchOver;
+      const day1CollectStart = day1Test2Start + day1Test2Dur;
+      const day1End = day1CollectStart + collect;
+
+      updateTimelineSegments(1, {
+        leftover: leftoverDay1,
+        setup,
+        test1: day1Test1Dur,
+        switchOver,
+        test2: day1Test2Dur,
+        collect,
+        total: totalClassDuration
+      }, day1Test1Name, day1Test2Name, day1Test1Color, day1Test2Color);
+
+      renderMilestones(1, [
+        { name: "Pre-Exam (Optional Prep / Leftover)", start: classStartMin, end: day1SetupStart, duration: leftoverDay1, type: "prep", icon: "hourglass" },
+        { name: `Exam setup, rules briefing, hand out ${day1Test1Name}`, start: day1SetupStart, end: day1Test1Start, duration: setup, type: "setup", icon: "info" },
+        { name: `Exam: ${day1Test1Name} Test`, start: day1Test1Start, end: day1SwitchStart, duration: day1Test1Dur, type: "test1", icon: day1Test1Icon },
+        { name: `Switch-over, collect ${day1Test1Name} & hand out ${day1Test2Name}`, start: day1SwitchStart, end: day1Test2Start, duration: switchOver, type: "switch", icon: "repeat" },
+        { name: `Exam: ${day1Test2Name} Test`, start: day1Test2Start, end: day1CollectStart, duration: day1Test2Dur, type: "test2", icon: day1Test2Icon },
+        { name: "Collect papers, wrap up and dismiss", start: day1CollectStart, end: day1End, duration: collect, type: "collect", icon: "box" }
+      ]);
+
+
+      // --- CALCULATE DAY 2 SCHEDULE ---
+      const leftoverDay2 = Math.max(0, totalClassDuration - totalDay2Necessary);
+      
+      const day2SetupStart = classStartMin + leftoverDay2;
+      const day2Test1Start = day2SetupStart + setup;
+      const day2SwitchStart = day2Test1Start + day2Test1Dur;
+      const day2Test2Start = day2SwitchStart + switchOver;
+      const day2CollectStart = day2Test2Start + day2Test2Dur;
+      const day2End = day2CollectStart + collect;
+
+      updateTimelineSegments(2, {
+        leftover: leftoverDay2,
+        setup,
+        test1: day2Test1Dur,
+        switchOver,
+        test2: day2Test2Dur,
+        collect,
+        total: totalClassDuration
+      }, day2Test1Name, day2Test2Name, day2Test1Color, day2Test2Color);
+
+      renderMilestones(2, [
+        { name: "Pre-Exam (Optional Prep / Leftover)", start: classStartMin, end: day2SetupStart, duration: leftoverDay2, type: "prep", icon: "hourglass" },
+        { name: `Exam setup, rules briefing, hand out ${day2Test1Name}`, start: day2SetupStart, end: day2Test1Start, duration: setup, type: "setup", icon: "info" },
+        { name: `Exam: ${day2Test1Name} Test`, start: day2Test1Start, end: day2SwitchStart, duration: day2Test1Dur, type: "test1", icon: day2Test1Icon },
+        { name: `Switch-over, collect ${day2Test1Name} & hand out ${day2Test2Name}`, start: day2SwitchStart, end: day2Test2Start, duration: switchOver, type: "switch", icon: "repeat" },
+        { name: `Exam: ${day2Test2Name} Test`, start: day2Test2Start, end: day2CollectStart, duration: day2Test2Dur, type: "test2", icon: day2Test2Icon },
+        { name: "Collect papers, wrap up and dismiss", start: day2CollectStart, end: day2End, duration: collect, type: "collect", icon: "box" }
+      ]);
+    }
+
+    // Update the flex percentages on visual timelines
+    function updateTimelineSegments(dayNum, data, test1Name, test2Name, test1Color, test2Color) {
+      const suffix = dayNum;
+      
+      const leftoverPct = (data.leftover / data.total) * 100;
+      const setupPct = (data.setup / data.total) * 100;
+      const test1Pct = (data.test1 / data.total) * 100;
+      const switchPct = (data.switchOver / data.total) * 100;
+      const test2Pct = (data.test2 / data.total) * 100;
+      const collectPct = (data.collect / data.total) * 100;
+
+      // Update flex widths
+      const elPrep = document.getElementById(`t${suffix}-p-prep`);
+      const elSetup = document.getElementById(`t${suffix}-p-setup`);
+      const elTest1 = document.getElementById(`t${suffix}-p-test1`);
+      const elSwitch = document.getElementById(`t${suffix}-p-switch`);
+      const elTest2 = document.getElementById(`t${suffix}-p-test2`);
+      const elCollect = document.getElementById(`t${suffix}-p-collect`);
+
+      elPrep.style.flex = `${leftoverPct} 1 0%`;
+      elSetup.style.flex = `${setupPct} 1 0%`;
+      elTest1.style.flex = `${test1Pct} 1 0%`;
+      elSwitch.style.flex = `${switchPct} 1 0%`;
+      elTest2.style.flex = `${test2Pct} 1 0%`;
+      elCollect.style.flex = `${collectPct} 1 0%`;
+
+      // Update inner texts
+      document.getElementById(`t${suffix}-v-prep`).textContent = `${data.leftover}m`;
+      document.getElementById(`t${suffix}-v-setup`).textContent = `${data.setup}m`;
+      document.getElementById(`t${suffix}-v-switch`).textContent = `${data.switchOver}m`;
+      document.getElementById(`t${suffix}-v-collect`).textContent = `${data.collect}m`;
+
+      // Update Test 1 dynamic presentation
+      elTest1.className = `h-full text-white flex flex-col justify-center items-center text-center px-2 min-w-[60px] relative transition-all ${test1Color}`;
+      elTest1.querySelector('.test-label').textContent = test1Name;
+      document.getElementById(`t${suffix}-v-test1`).textContent = `${data.test1}m`;
+
+      // Update Test 2 dynamic presentation
+      elTest2.className = `h-full text-white flex flex-col justify-center items-center text-center px-2 min-w-[60px] relative transition-all ${test2Color}`;
+      elTest2.querySelector('.test-label').textContent = test2Name;
+      document.getElementById(`t${suffix}-v-test2`).textContent = `${data.test2}m`;
+
+      // Hide leftover section if 0 mins
+      if (data.leftover <= 0) {
+        elPrep.classList.add('hidden');
+      } else {
+        elPrep.classList.remove('hidden');
+      }
+    }
+
+    // Render Milestone Step cards dynamically
+    function renderMilestones(dayNum, steps) {
+      const container = document.getElementById(`milestonesDay${dayNum}`);
+      container.innerHTML = '';
+
+      steps.forEach((step) => {
+        if (step.duration === 0 && step.type === "prep") return; // skip 0m prep
+
+        let typeClass = "";
+        let barColor = "";
+
+        switch (step.type) {
+          case "prep":
+            typeClass = "bg-slate-50 border-l-4 border-slate-300";
+            barColor = "text-slate-500 bg-slate-100";
+            break;
+          case "setup":
+          case "switch":
+          case "collect":
+            typeClass = "bg-amber-50/50 border-l-4 border-amber-400";
+            barColor = "text-amber-700 bg-amber-100";
+            break;
+          case "test1":
+            typeClass = dayNum === 1 ? "bg-emerald-50/30 border-l-4 border-emerald-500" : "bg-teal-50/30 border-l-4 border-teal-500";
+            barColor = dayNum === 1 ? "text-emerald-700 bg-emerald-100" : "text-teal-700 bg-teal-100";
+            break;
+          case "test2":
+            typeClass = dayNum === 1 ? "bg-blue-50/30 border-l-4 border-blue-500" : "bg-pink-50/30 border-l-4 border-pink-500";
+            barColor = dayNum === 1 ? "text-blue-700 bg-blue-100" : "text-pink-700 bg-pink-100";
+            break;
+        }
+
+        const stepEl = document.createElement('div');
+        stepEl.className = `p-3.5 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${typeClass} print:p-2 print:my-0.5`;
+
+        stepEl.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-lg shrink-0 ${barColor} print:p-1">
+              <i data-lucide="${step.icon}" class="w-4 h-4 print:w-3.5 print:h-3.5"></i>
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 text-sm print:text-xs">${step.name}</p>
+              <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-500 print:text-[10px]">
+                <span>Duration: <strong>${step.duration} mins</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="sm:text-right shrink-0">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-200 text-slate-700 print:py-0.5 print:px-1.5 print:text-[11px] print:bg-slate-50">
+              ${formatMinutesToTime(step.start)} - ${formatMinutesToTime(step.end)}
+            </span>
+          </div>
+        `;
+        container.appendChild(stepEl);
+      });
+
+      // Reinitialize dynamic icons
+      lucide.createIcons();
+    }
+
+    // --- SETUP INTERACTIVE DRAGGING / TOUCH HANDLING ---
+    // Handle resizing on both visual timelines by dragging handles (left or right edges)
+    function initInteractiveHandles() {
+      const handles = document.querySelectorAll('.timeline-handle');
+
+      handles.forEach(handle => {
+        const onStart = (clientX) => {
+          activeDragBuffer = handle.getAttribute('data-buffer');
+          activeDragDir = handle.getAttribute('data-dir') || 'right';
+          startX = clientX;
+          const input = document.getElementById(activeDragBuffer);
+          startVal = parseInt(input.value) || 0;
+          document.body.classList.add('cursor-ew-resize', 'select-none');
+        };
+
+        handle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          onStart(e.clientX);
+        });
+
+        handle.addEventListener('touchstart', (e) => {
+          e.stopPropagation();
+          onStart(e.touches[0].clientX);
+        }, { passive: true });
+      });
+
+      const onMove = (clientX) => {
+        if (!activeDragBuffer) return;
+        const deltaX = clientX - startX;
+        
+        // Calculate minutes change based on responsive pixel widths
+        const sampleTrack = document.getElementById('timelineTrackDay1');
+        const trackWidth = sampleTrack.clientWidth || 600;
+        const startMin = timeToMinutes(classStartInput.value);
+        const endMin = timeToMinutes(classEndInput.value);
+        const totalClassMins = Math.max(1, (endMin <= startMin ? endMin + 24 * 60 : endMin) - startMin);
+
+        const minsPerPx = totalClassMins / trackWidth;
+        let deltaMins = Math.round(deltaX * minsPerPx);
+
+        // If dragging the left handle, moving right decreases size, moving left increases size
+        if (activeDragDir === 'left') {
+          deltaMins = -deltaMins;
+        }
+
+        const input = document.getElementById(activeDragBuffer);
+        let newVal = Math.max(0, Math.min(30, startVal + deltaMins));
+        
+        input.value = newVal;
+        updateSchedule();
+      };
+
+      window.addEventListener('mousemove', (e) => {
+        if (activeDragBuffer) onMove(e.clientX);
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (activeDragBuffer) onMove(e.touches[0].clientX);
+      }, { passive: true });
+
+      const onEnd = () => {
+        if (activeDragBuffer) {
+          activeDragBuffer = null;
+          document.body.classList.remove('cursor-ew-resize', 'select-none');
+        }
+      };
+
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('touchend', onEnd);
+    }
+
+    // Toggle Print View Mode on the active DOM
+    function togglePrintMode(isActive) {
+      const body = document.getElementById('mainBody');
+      const instructions = document.getElementById('printInstructions');
+      const printableForm = document.getElementById('printableFormHeader');
+
+      if (isActive) {
+        body.classList.add('print-mode-active');
+        instructions.classList.remove('hidden');
+        printableForm.classList.remove('hidden');
+        printableForm.classList.add('grid');
+        // Smoothly scroll to top so instructions are immediately visible
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        body.classList.remove('print-mode-active');
+        instructions.classList.add('hidden');
+        printableForm.classList.add('hidden');
+        printableForm.classList.remove('grid');
+      }
+    }
+
+    // Handles Print trigger cleanly inside Sandboxed Environments
+    function handlePrintAction() {
+      // Toggle clean print layout mode first
+      togglePrintMode(true);
+      
+      // Attempt to invoke window.print() inside sandbox
+      try {
+        window.print();
+      } catch (err) {
+        // Fallback silently because warning instructions will guide the user anyway
+        console.warn("Direct print call caught inside sandbox:", err);
+      }
+    }
+
+    // Set Defaults action
+    resetBuffersBtn.addEventListener('click', () => {
+      bufSetupInput.value = 5;
+      bufSwitchInput.value = 5;
+      bufCollectInput.value = 5;
+      updateSchedule();
+    });
+
+    // Add normal event listeners
+    [
+      classStartInput, classEndInput,
+      durWritingInput, durGrammarInput, durReadingInput, durListeningInput,
+      bufSetupInput, bufSwitchInput, bufCollectInput,
+      day1OrderSelect, day2OrderSelect
+    ].forEach(el => {
+      el.addEventListener('input', updateSchedule);
+      el.addEventListener('change', updateSchedule);
+    });
+
+    // On Load Initial setup
+    window.onload = function() {
+      lucide.createIcons();
+      updateSchedule();
+      initInteractiveHandles();
+    };
+  </script>
+</body>
+</html>
